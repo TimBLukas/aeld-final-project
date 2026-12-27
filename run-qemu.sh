@@ -19,14 +19,13 @@ WORK=${IMAGES}/qemu
 SDCARD=${IMAGES}/sdcard.img
 KERNEL=${IMAGES}/zImage
 DTB=${IMAGES}/bcm2708-rpi-zero-w.dtb
-OVERLAY=${IMAGES}/rpi-firmware/overlays/miniuart-bt.dtbo
 
 QEMU_SD=${WORK}/sdcard.img
-QEMU_DRB=${WORK}/zero-w-miniuart.dtb
+QEMU_DTB=${WORK}/zero-w-miniuart.dtb
 CMDLINE="root=/dev/mmcblk0p2 rootwait console=ttyAMA0,115200"
 
 # --- Checks --------
-for tool in qemu-system-arm qemu-img fdtoverlay; do
+for tool in qemu-system-arm qemu-img fdtget fdtput; do
     if ! command -v "$tool" >/dev/null; then
         echo "Missing tool: $tool"
         echo "Install with: sudo apt install qemu-system-arm qemu-utils device-tree-compiler"
@@ -34,7 +33,7 @@ for tool in qemu-system-arm qemu-img fdtoverlay; do
     fi
 done
 
-for f in "$SDCARD" "$KERNEL" "$DTB" "$OVERLAY"; do
+for f in "$SDCARD" "$KERNEL" "$DTB"; do
     if [ ! -e "$f" ]; then
         echo "Missing $f - run ./build.sh first"
         exit 1
@@ -49,7 +48,7 @@ mkdir -p "$WORK"
 # the original sdcard.img stays untouched for flashing.
 if [ "$1" = "--fresh" ] || [ ! -e "$QEMU_SD" ] || [ "$SDCARD" -nt "$QEMU_SD" ]; then
     echo "Copying $SDCARD -> $QEMU_SD"
-    cp "$SDCARD" "QEMU_SD"
+    cp "$SDCARD" "$QEMU_SD"
 
     size=$(stat -c %s "$QEMU_SD")
     target=1
@@ -64,14 +63,19 @@ fi
 
 
 # --- Device tree --------
+# On real hardware the Pi firmware applies dtoverlay=miniuart-bt from
+# config.txt. QEMU skips the firmware, and fdtoverlay cannot apply the
+# precompiled overlay to this dtb (FDT_ERR_NOTFOUND). Same effect for QEMU:
+# remove the Bluetooth device from the PL011 UART so ttyAMA0 becomes a plain
+# serial port (Bluetooth is not emulated anyway).
 if [ ! -e "$QEMU_DTB" ] || [ "$DTB" -nt "$QEMU_DTB" ]; then
     echo "Preparing device tree for QEMU (freeing ttyAMA0 from Bluetooth)"
     cp "$DTB" "$QEMU_DTB"
     UART0=$(fdtget "$DTB" /aliases uart0 2>/dev/null || echo /soc/serial@7e201000)
-    if fdtget "$DTB" "$UART0" 2>/dev/null | grep -qx bluetooth; then
-        fdtput -r "$QEMU_DTB" "UART0/bluetooth"
+    if fdtget -l "$QEMU_DTB" "$UART0" 2>/dev/null | grep -qx bluetooth; then
+        fdtput -r "$QEMU_DTB" "$UART0/bluetooth"
     else
-        echo "Note: no bluetooth node under $UART0/bluetooth"
+        echo "Note: no bluetooth node under $UART0, using dtb unchanged"
     fi
 fi
 
