@@ -1,23 +1,14 @@
-
+# Secrets (Wi-Fi, passwords, SSH keys): never commit
 secrets/*
 !secrets/*.example
 
+# Build artefacts and flashed images
 *.img
 *.img.xz
 *.bmap
+build.log
 
-*.swp
-*~
-.vscode/
-.idea/
-.DS_Store
-secrets/*
-!secrets/*.example
-
-*.img
-*.img.xz
-*.bmap
-
+# Editor and OS junk
 *.swp
 *~
 .vscode/
