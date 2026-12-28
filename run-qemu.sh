@@ -63,21 +63,30 @@ fi
 
 
 # --- Device tree --------
-# On real hardware the Pi firmware applies dtoverlay=miniuart-bt from
-# config.txt. QEMU skips the firmware, and fdtoverlay cannot apply the
-# precompiled overlay to this dtb (FDT_ERR_NOTFOUND). Same effect for QEMU:
-# remove the Bluetooth device from the PL011 UART so ttyAMA0 becomes a plain
-# serial port (Bluetooth is not emulated anyway).
-if [ ! -e "$QEMU_DTB" ] || [ "$DTB" -nt "$QEMU_DTB" ]; then
-    echo "Preparing device tree for QEMU (freeing ttyAMA0 from Bluetooth)"
-    cp "$DTB" "$QEMU_DTB"
-    UART0=$(fdtget "$DTB" /aliases uart0 2>/dev/null || echo /soc/serial@7e201000)
-    if fdtget -l "$QEMU_DTB" "$UART0" 2>/dev/null | grep -qx bluetooth; then
-        fdtput -r "$QEMU_DTB" "$UART0/bluetooth"
-    else
-        echo "Note: no bluetooth node under $UART0, using dtb unchanged"
-    fi
+# QEMU gets a patched copy of the dtb (the one in sdcard.img is untouched).
+# It is cheap to generate, so rebuild it on every run.
+echo "Preparing device tree for QEMU"
+cp "$DTB" "$QEMU_DTB"
+
+# 1. Serial console: on real hardware the Pi firmware applies
+#    dtoverlay=miniuart-bt from config.txt. QEMU skips the firmware, and
+#    fdtoverlay cannot apply the precompiled overlay to this dtb
+#    (FDT_ERR_NOTFOUND). Do the same by hand: detach Bluetooth from the PL011
+#    and swap the serial aliases, otherwise the PL011 is ttyAMA1, not ttyAMA0.
+PL011=/soc/serial@7e201000
+MINIUART=/soc/serial@7e215040
+if fdtget -l "$QEMU_DTB" "$PL011" | grep -qx bluetooth; then
+    fdtput -r "$QEMU_DTB" "$PL011/bluetooth"
 fi
+fdtput -t s "$QEMU_DTB" /aliases serial0 "$PL011"
+fdtput -t s "$QEMU_DTB" /aliases serial1 "$MINIUART"
+
+# 2. Power domains: QEMU (seen with 6.2) does not emulate the "asb" registers,
+#    so bcm2835_power_probe crashes and the SD card never shows up. Without
+#    the "asb" region the kernel skips that driver; keep only the "pm" region.
+PM=/soc/watchdog@7e100000
+fdtput -t x "$QEMU_DTB" "$PM" reg 7e100000 114
+fdtput -t s "$QEMU_DTB" "$PM" reg-names pm
 
 
 # --- Boot --------
