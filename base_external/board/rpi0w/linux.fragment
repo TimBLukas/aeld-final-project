@@ -1,0 +1,6 @@
+# Kernel options for the MPU6050 on I2C (already modules in bcmrpi_defconfig,
+# listed here so the project does not depend on that).
+CONFIG_I2C_BCM2835=m
+CONFIG_I2C_CHARDEV=m
+CONFIG_IIO=m
+CONFIG_INV_MPU6050_I2C=m

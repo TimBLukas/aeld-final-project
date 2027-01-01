@@ -27,3 +27,9 @@ dtoverlay=miniuart-bt
 
 # Make the UART explicit (PL011 on GPIO14/15 = ttyAMA0, 115200 baud)
 enable_uart=1
+
+# I2C1 on GPIO2 (SDA, pin 3) and GPIO3 (SCL, pin 5)
+dtparam=i2c_arm=on
+
+# MPU6050 at 0x68 (AD0 low), INT on GPIO4 (pin 7), driver inv_mpu6050_i2c
+dtoverlay=i2c-sensor,mpu6050,int_pin=4
