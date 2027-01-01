@@ -12,6 +12,24 @@ Linux host with the [Buildroot build dependencies](https://buildroot.org/downloa
 sudo apt install build-essential git wget cpio unzip rsync bc file libncurses-dev
 ```
 
+## Credentials
+
+Wi-Fi and login secrets stay out of the repo. Put them in `secrets/secrets.env` (gitignored) before building:
+
+```sh
+cp secrets/secrets.env.example secrets/secrets.env
+$EDITOR secrets/secrets.env
+```
+
+| Variable | Meaning |
+|---|---|
+| `WIFI_SSID`, `WIFI_PSK` | 2.4 GHz WPA2 network |
+| `WIFI_COUNTRY` | Two-letter country code, e.g. `DE` |
+| `SSH_PUBKEY_FILE` | Public key allowed to log in as `root` |
+| `ROOT_PASSWORD` | Optional; empty means no password (serial login without one, SSH with the key only) |
+
+Without the file the image still builds, but has no network access. After changing the file, run `./build.sh` again and reflash. The image then contains the secrets, so don't share `sdcard.img`.
+
 ## Build
 
 ```sh
@@ -38,6 +56,16 @@ Replace `/dev/sdX` with your SD card (check with `lsblk`).
 picocom -b 115200 /dev/ttyUSB0
 ```
 
-Log in as `root` (no password).
+Log in as `root` (no password unless `ROOT_PASSWORD` is set).
+
+## SSH
+
+The Pi joins the Wi-Fi at boot and gets its address via DHCP (hostname `gesture`). Find the IP with `ip addr show wlan0` on the serial console or in your router.
+
+```sh
+ssh root@<ip>
+scp file.txt root@<ip>:/root/
+scp root@<ip>:/root/file.txt .
+```
 
 Without hardware: `./run-qemu.sh` (quit with Ctrl-A, then X).

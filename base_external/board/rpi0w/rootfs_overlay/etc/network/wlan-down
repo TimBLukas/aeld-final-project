@@ -1,0 +1,6 @@
+#!/bin/sh
+# post-down for wlan0: stop wpa_supplicant.
+IFACE=${IFACE:-wlan0}
+PIDFILE=/var/run/wpa_supplicant.$IFACE.pid
+[ -e "$PIDFILE" ] && kill "$(cat "$PIDFILE")" && rm -f "$PIDFILE"
+exit 0

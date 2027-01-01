@@ -1,0 +1,37 @@
+#!/bin/sh
+# pre-up for wlan0: wait for the interface, start wpa_supplicant,
+# wait for the association. ifup sets IFACE.
+IFACE=${IFACE:-wlan0}
+CONF=/etc/wpa_supplicant.conf
+
+if [ ! -r "$CONF" ]; then
+    echo "$CONF missing: the image was built without Wi-Fi credentials"
+    exit 1
+fi
+
+# mdev loads brcmfmac at boot; the interface appears a moment later
+i=0
+while [ ! -e "/sys/class/net/$IFACE" ]; do
+    [ $i -eq 0 ] && modprobe -q brcmfmac
+    i=$((i + 1))
+    if [ $i -gt 20 ]; then
+        echo "$IFACE did not appear"
+        exit 1
+    fi
+    sleep 1
+done
+
+wpa_supplicant -B -D nl80211 -i "$IFACE" -c "$CONF" \
+    -P "/var/run/wpa_supplicant.$IFACE.pid"
+
+# operstate becomes "up" once associated with the access point
+i=0
+until [ "$(cat "/sys/class/net/$IFACE/operstate")" = up ]; do
+    i=$((i + 1))
+    if [ $i -gt 30 ]; then
+        echo "$IFACE: not associated yet, DHCP keeps trying in the background"
+        break
+    fi
+    sleep 1
+done
+exit 0

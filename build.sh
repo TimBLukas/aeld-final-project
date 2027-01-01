@@ -7,13 +7,8 @@ source shared.sh
 
 git submodule update --init
 
-# Secrets for post-build scripts (Wi-Fi, root password, SSH key).
-# The file is gitignored; see secrets/secrets.env.example (Milestone 2).
-if [ -f secrets/secrets.env ]; then
-    set -a
-    source secrets/secrets.env
-    set +a
-fi
+# Secrets (Wi-Fi, SSH key, root password) are read from secrets/secrets.env
+# by base_external/board/rpi0w/post-build.sh.
 
 if [ ! -e buildroot/.config ]; then
     echo "No buildroot/.config found, configuring..."

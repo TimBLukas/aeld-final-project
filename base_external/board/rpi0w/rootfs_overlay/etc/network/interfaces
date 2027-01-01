@@ -1,0 +1,14 @@
+# Installed from base_external/board/rpi0w/rootfs_overlay.
+# S40network runs "ifup -a" at boot.
+
+auto lo
+iface lo inet loopback
+
+auto wlan0
+iface wlan0 inet dhcp
+    hostname gesture
+    # Start wpa_supplicant and wait for the association before udhcpc runs
+    pre-up /etc/network/wlan-up
+    # -b: keep trying in the background if there is no lease yet
+    udhcpc_opts -b
+    post-down /etc/network/wlan-down
