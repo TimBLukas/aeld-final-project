@@ -6,7 +6,7 @@ secrets/*
 *.img
 *.img.xz
 *.bmap
-build.log
+*.log
 
 # Editor and OS junk
 *.swp
